@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inversion Practice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: #f5f7fb;
+    color: #1a1a2e;
+    padding: 30px 20px;
+    max-width: 680px;
+    margin: auto;
+  }
+  h1 { font-size: 1.4rem; font-weight: bold; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 20px; }
+  .progress-bar-wrap { background: #dde3ee; border-radius: 20px; height: 7px; margin-bottom: 20px; }
+  .progress-bar { background: #4a90d9; height: 7px; border-radius: 20px; transition: width 0.4s; }
+  .counter { font-size: 0.8rem; color: #888; text-align: right; margin-bottom: 8px; }
+  .card {
+    background: #fff;
+    border: 1px solid #d0d8e8;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  .trigger-label {
+    display: inline-block;
+    background: #eaf1fb;
+    color: #2c5f9e;
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-radius: 20px;
+    padding: 3px 12px;
+    margin-bottom: 12px;
+  }
+  .prompt { font-size: 0.97rem; color: #222; margin-bottom: 16px; line-height: 1.7; }
+  .prompt em { font-style: italic; color: #555; }
+  textarea {
+    width: 100%;
+    border: 1px solid #b0bcd0;
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 0.93rem;
+    font-family: 'Georgia', serif;
+    resize: none;
+    min-height: 64px;
+    outline: none;
+    color: #1a1a2e;
+    transition: border 0.2s;
+  }
+  textarea:focus { border-color: #4a90d9; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  button {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    font-size: 0.87rem;
+    cursor: pointer;
+    font-family: 'Georgia', serif;
+    transition: background 0.2s;
+  }
+  .btn-check { background: #4a90d9; color: #fff; }
+  .btn-check:hover { background: #2c6fbd; }
+  .btn-skip { background: #ececec; color: #555; }
+  .btn-skip:hover { background: #ddd; }
+  .feedback {
+    margin-top: 14px;
+    border-radius: 8px;
+    padding: 12px 15px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    display: none;
+  }
+  .feedback.correct { background: #eafaf1; border: 1px solid #6fcf97; color: #1e6e3e; display: block; }
+  .feedback.wrong { background: #fdf2f2; border: 1px solid #e57373; color: #7b2020; display: block; }
+  .model-answer { margin-top: 7px; font-size: 0.86rem; color: #444; }
+  .model-answer strong { color: #1a1a2e; }
+  .score-box {
+    display: none;
+    text-align: center;
+    padding: 36px 24px;
+    background: #fff;
+    border: 1px solid #d0d8e8;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  .score-box h2 { font-size: 1.4rem; margin-bottom: 10px; }
+  .score-box p { color: #555; font-size: 0.94rem; margin-bottom: 20px; }
+  .btn-restart { background: #4a90d9; color: #fff; padding: 11px 28px; border-radius: 8px; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+
+<h1>Inversion Practice</h1>
+<p class="subtitle">Rewrite each sentence using the given inversion trigger. Press <strong>Enter</strong> or click <strong>Check</strong> to submit.</p>
+
+<div class="progress-bar-wrap">
+  <div class="progress-bar" id="progress" style="width:0%"></div>
+</div>
+
+<div id="exercise-area"></div>
+<div class="score-box" id="score-box">
+  <h2>🎉 All done!</h2>
+  <p id="score-text"></p>
+  <button class="btn-restart" onclick="restart()">Try Again</button>
+</div>
+
+<script>
+const exercises = [
+  {
+    trigger: "Under no circumstances",
+    prompt: "Rewrite using <strong>Under no circumstances</strong>:<br><em>You should never give your password to anyone.</em>",
+    accept: ["under no circumstances should you give your password to anyone"],
+    model: "Under no circumstances <strong>should you give</strong> your password to anyone.",
+    tip: "A negative adverbial at the front triggers subject-auxiliary inversion."
+  },
+  {
+    trigger: "Little",
+    prompt: "Rewrite using <strong>Little</strong>:<br><em>She didn't know that she would become famous.</em>",
+    accept: ["little did she know that she would become famous", "little did she know she would become famous"],
+    model: "Little <strong>did she know</strong> that she would become famous.",
+    tip: "'Little' here means 'not at all' — past auxiliary 'did' moves before the subject."
+  },
+  {
+    trigger: "Had",
+    prompt: "Rewrite using <strong>Had</strong> (conditional inversion — drop 'if'):<br><em>If I had known about the meeting, I would have arrived earlier.</em>",
+    accept: ["had i known about the meeting, i would have arrived earlier", "had i known about the meeting i would have arrived earlier"],
+    model: "Had <strong>I known</strong> about the meeting, I would have arrived earlier.",
+    tip: "Remove 'if' and bring 'had' before the subject."
+  },
+  {
+    trigger: "Not only",
+    prompt: "Rewrite using <strong>Not only … but also</strong>:<br><em>He spoke three languages and played the piano beautifully.</em>",
+    accept: [
+      "not only did he speak three languages, but he also played the piano beautifully",
+      "not only did he speak three languages but he also played the piano beautifully",
+      "not only did he speak three languages, but also played the piano beautifully"
+    ],
+    model: "Not only <strong>did he speak</strong> three languages, but he also played the piano beautifully.",
+    tip: "Inversion only in the first clause; the second clause stays in normal order."
+  },
+  {
+    trigger: "Rarely",
+    prompt: "Rewrite using <strong>Rarely</strong>:<br><em>The director almost never attended the morning briefings.</em>",
+    accept: ["rarely did the director attend the morning briefings"],
+    model: "Rarely <strong>did the director attend</strong> the morning briefings.",
+    tip: "Negative frequency adverbs (rarely, seldom, never) trigger inversion."
+  },
+  {
+    trigger: "No sooner",
+    prompt: "Rewrite using <strong>No sooner … than</strong>:<br><em>As soon as he sat down, the phone rang.</em>",
+    accept: ["no sooner had he sat down than the phone rang"],
+    model: "No sooner <strong>had he sat</strong> down than the phone rang.",
+    tip: "Use 'than' (not 'when') in the second clause. 'Had' inverts with the subject."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function normalize(s) {
+  return s.toLowerCase().trim().replace(/[?.!]/g, '').replace(/\s+/g, ' ');
+}
+
+function isCorrect(val, list) {
+  return list.some(a => normalize(a) === normalize(val));
+}
+
+function render() {
+  const area = document.getElementById('exercise-area');
+  if (current >= exercises.length) {
+    area.style.display = 'none';
+    const sb = document.getElementById('score-box');
+    sb.style.display = 'block';
+    document.getElementById('score-text').textContent =
+      `You got ${score} out of ${exercises.length} correct.`;
+    return;
+  }
+  const ex = exercises[current];
+  document.getElementById('progress').style.width =
+    Math.round((current / exercises.length) * 100) + '%';
+  answered = false;
+
+  area.innerHTML = `
+    <div class="counter">Question ${current + 1} of ${exercises.length} &nbsp;|&nbsp; Score: ${score}</div>
+    <div class="card">
+      <span class="trigger-label">${ex.trigger}</span>
+      <div class="prompt">${ex.prompt}</div>
+      <textarea id="user-input" placeholder="Type your rewritten sentence…" rows="2"></textarea>
+      <div class="btn-row">
+        <button class="btn-check" onclick="checkAnswer()">Check</button>
+        <button class="btn-skip" onclick="skipQuestion()">Skip →</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  `;
+
+  const ta = document.getElementById('user-input');
+  ta.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); checkAnswer(); }
+  });
+  ta.focus();
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const val = document.getElementById('user-input').value;
+  if (!val.trim()) return;
+  const ex = exercises[current];
+  const fb = document.getElementById('feedback');
+  answered = true;
+  if (isCorrect(val, ex.accept)) {
+    score++;
+    fb.className = 'feedback correct';
+    fb.innerHTML = `✅ Correct!<div class="model-answer"><strong>Model:</strong> ${ex.model}</div>`;
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = `❌ Not quite.<div class="model-answer"><strong>Model answer:</strong> ${ex.model}<br><strong>Tip:</strong> ${ex.tip}</div>`;
+  }
+  setTimeout(() => { current++; render(); }, 3500);
+}
+
+function skipQuestion() {
+  if (answered) return;
+  const ex = exercises[current];
+  const fb = document.getElementById('feedback');
+  answered = true;
+  fb.className = 'feedback wrong';
+  fb.innerHTML = `⏭ Skipped.<div class="model-answer"><strong>Model answer:</strong> ${ex.model}<br><strong>Tip:</strong> ${ex.tip}</div>`;
+  setTimeout(() => { current++; render(); }, 3500);
+}
+
+function restart() {
+  current = 0; score = 0; answered = false;
+  document.getElementById('score-box').style.display = 'none';
+  document.getElementById('exercise-area').style.display = 'block';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
